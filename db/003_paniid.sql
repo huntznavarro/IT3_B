@@ -59,8 +59,6 @@ CREATE TABLE IF NOT EXISTS assignment(
     shift_start_time TIME NOT NULL,
     shift_end_time TIME NOT NULL,
 
-    assigned_by_manager VARCHAR(100) NOT NULL,
-
     assignment_date TIMESTAMP NOT NULL
         DEFAULT CURRENT_TIMESTAMP,
 
@@ -71,7 +69,6 @@ CREATE TABLE IF NOT EXISTS assignment(
     assignment_status ENUM('active','completed','cancelled') NOT NULL
         DEFAULT 'active',
 
-    assignment_remarks VARCHAR(255) NULL,
     assignment_cancel_reason VARCHAR(255) NULL,
 
     assignment_updated_at TIMESTAMP NOT NULL

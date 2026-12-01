@@ -2,22 +2,21 @@
 // Database Connection
 $host = 'localhost';
 $db = 'tigpaniid_db';
-$user ='root';
+$user = 'root';
 $pass = '';
 $charset = 'utf8mb4';
 
 $dsn = "mysql:host=$host; dbname=$db; charset=$charset";
 
 $options = [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    PDO::ATTR_EMULATE_PREPARES=>false
+    PDO::ATTR_EMULATE_PREPARES   => false,
 ];
 
-
-try{
-    $pdo = new PDO($dsn,$user,$pass,$options);
-}catch(PDOException $e){
+try {
+    $pdo = new PDO($dsn, $user, $pass, $options);
+} catch (PDOException $e) {
     die("Database connection failed" . $e->getMessage());
 }
 
@@ -31,35 +30,35 @@ $section = $_GET['section'] ?? 'agents';
 $action = $_GET['action'] ?? '';
 
 
+// Agents
 
 // Fetch agents
-if($section === 'agents'){
+if ($section === 'agents') {
     $stmt = $pdo->query("
-        SELECT * 
+        SELECT *
         FROM agents
-        ORDER by agent_id DESC
+        ORDER BY agent_id DESC
     ");
 
     $agents = $stmt->fetchAll();
 }
 
-// Create agents
-if($section==='agents' && $action==='create'){
+// Create Agent
+if ($section === 'agents' && $action === 'create') {
 
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-        $firstName = trim($_POST['agent_first_name'] ?? '');
-        $lastName = trim($_POST['agent_last_name'] ?? '');
-        $position = trim($_POST['agent_position'] ?? '');
+        $firstName     = trim($_POST['agent_first_name'] ?? '');
+        $lastName      = trim($_POST['agent_last_name'] ?? '');
+        $position      = trim($_POST['agent_position'] ?? '');
         $contactNumber = trim($_POST['agent_contact_number'] ?? '');
-        $email = trim($_POST['agent_email'] ?? '');
-        $address = trim($_POST['agent_address'] ?? '');
+        $email         = trim($_POST['agent_email'] ?? '');
+        $address       = trim($_POST['agent_address'] ?? '');
 
+        if ($firstName !== '' && $lastName !== '' && $position !== '' && $contactNumber !== '' && $email !== '' && $address !== '') {
 
-        if($firstName !== '' && $lastName !=='' && $position !=='' && $contactNumber !=='' && $email !=='' && $address !==''){
-
-            $sql=("
-                INSERT INTO agents (
+            $stmt = $pdo->prepare("
+                INSERT INTO agent (
                     agent_first_name,
                     agent_last_name,
                     agent_position,
@@ -67,10 +66,8 @@ if($section==='agents' && $action==='create'){
                     agent_email,
                     agent_address
                 )
-                VALUES (?,?,?,?,?,?)
+                VALUES (?, ?, ?, ?, ?, ?)
             ");
-
-            $stmt = $pdo->prepare($sql);
 
             $stmt->execute([
                 $firstName,
@@ -83,44 +80,41 @@ if($section==='agents' && $action==='create'){
 
             header("Location: index.php?section=agents");
             exit;
-
         }
     }
-
 }
 
-// Update agent
-if($section==='agents'&& $action==='update'){
-    
+// Update Agent
+if ($section === 'agents' && $action === 'update') {
+
     $agentId = (int) ($_GET['id'] ?? 0);
 
     // Retrieve Agent Information
-    $stmt =  $pdo->prepare("
+    $stmt = $pdo->prepare("
         SELECT *
         FROM agents
-        WHERE agent_id =?
+        WHERE agent_id = ?
     ");
 
     $stmt->execute([$agentId]);
-
     $agent = $stmt->fetch();
 
-    // Update agent Info 
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    // Update Agent Info
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-        $firstName = trim($_POST['agent_first_name'] ?? '');
-        $lastName = trim($_POST['agent_last_name'] ?? '');
-        $position = trim($_POST['agent_position'] ?? '');
+        $firstName     = trim($_POST['agent_first_name'] ?? '');
+        $lastName      = trim($_POST['agent_last_name'] ?? '');
+        $position      = trim($_POST['agent_position'] ?? '');
         $contactNumber = trim($_POST['agent_contact_number'] ?? '');
-        $email = trim($_POST['agent_email'] ?? '');
-        $address = trim($_POST['agent_address'] ?? '');
-        $status = trim($_POST['agent_status'] ?? '');
+        $email         = trim($_POST['agent_email'] ?? '');
+        $address       = trim($_POST['agent_address'] ?? '');
+        $status        = trim($_POST['agent_status'] ?? '');
 
-        if($firstName !== '' && $lastName !=='' && $position !=='' && $contactNumber !=='' && $email !=='' && $address !=='' && $status !==''){
+        if ($firstName !== '' && $lastName !== '' && $position !== '' && $contactNumber !== '' && $email !== '' && $address !== '' && $status !== '') {
 
-
-            $sql=("
-                UPDATE agents SET
+            $stmt = $pdo->prepare("
+                UPDATE agents
+                SET
                     agent_first_name = ?,
                     agent_last_name = ?,
                     agent_position = ?,
@@ -130,8 +124,6 @@ if($section==='agents'&& $action==='update'){
                     agent_status = ?
                 WHERE agent_id = ?
             ");
-
-            $stmt = $pdo->prepare($sql);
 
             $stmt->execute([
                 $firstName,
@@ -144,247 +136,257 @@ if($section==='agents'&& $action==='update'){
                 $agentId
             ]);
 
-            $_SESSION['alert'] = 'agents Updated Successfully';
-
             header("Location: index.php?section=agents");
             exit;
-
         }
     }
-
 }
 
-
-// Fetch books
-if ($section === 'books') {
-
+// Baranggay
+if ($section === 'baranggay') {
     $stmt = $pdo->query("
         SELECT *
-        FROM books
-        ORDER BY book_id DESC
+        FROM baranggay
+        ORDER BY baranggay_id DESC
     ");
 
-    $books = $stmt->fetchAll();
+    $baranggays = $stmt->fetchAll();
 }
 
+// Create Baranggay
+if ($section === 'baranggay' && $action === 'create' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
+    $name     = trim($_POST['baranggay_name'] ?? '');
+    $location = trim($_POST['baranggay_location'] ?? '');
+    $area     = trim($_POST['area_description'] ?? '');
+    $captain  = trim($_POST['baranggay_captain'] ?? '');
+    $contact  = trim($_POST['baranggay_contact_number'] ?? '');
 
-// BOOKS CREATE
-if ($section === 'books' && $action === 'create') {
-
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-        $title    = trim($_POST['book_title'] ?? '');
-        $author   = trim($_POST['book_author'] ?? '');
-        $category = trim($_POST['book_category'] ?? '');
-
-        if ($title !== '' && $author !== '' && $category !== '') {
-
-            $stmt = $pdo->prepare("
-                INSERT INTO books (
-                    book_title,
-                    book_author,
-                    book_category
-                )
-                VALUES (?, ?, ?)
-            ");
-
-            $stmt->execute([
-                $title,
-                $author,
-                $category
-            ]);
-
-            header("Location: index.php?section=books");
-            exit;
-        }
-    }
-}
-
-// BOOKS UPDATE
-if ($section === 'books' && $action === 'update') {
-
-    $bookId = (int) ($_GET['id'] ?? 0);
-
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
-        $title    = trim($_POST['book_title'] ?? '');
-        $author   = trim($_POST['book_author'] ?? '');
-        $category = trim($_POST['book_category'] ?? '');
+    if ($name !== '' && $location !== '' && $area !== '') {
 
         $stmt = $pdo->prepare("
-            UPDATE books
-            SET
-                book_title = ?,
-                book_author = ?,
-                book_category = ?
-            WHERE book_id = ?
+            INSERT INTO baranggay (
+                baranggay_name,
+                baranggay_location,
+                area_description,
+                baranggay_captain,
+                baranggay_contact_number
+            )
+            VALUES (?, ?, ?, ?, ?)
         ");
 
         $stmt->execute([
-            $title,
-            $author,
-            $category,
-            $bookId
+            $name,
+            $location,
+            $area,
+            $captain,
+            $contact
         ]);
 
-        header("Location: index.php?section=books");
+        header("Location: index.php?section=baranggay");
         exit;
     }
+}
+
+// Update Baranggay
+if ($section === 'baranggay' && $action === 'update') {
+
+    $id = (int) ($_GET['id'] ?? 0);
 
     $stmt = $pdo->prepare("
         SELECT *
-        FROM books
-        WHERE book_id = ?
+        FROM baranggay
+        WHERE baranggay_id = ?
     ");
 
-    $stmt->execute([$bookId]);
+    $stmt->execute([$id]);
+    $baranggay = $stmt->fetch();
 
-    $book = $stmt->fetch();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    if (!$book) {
-        die("Book not found.");
+        $name     = trim($_POST['baranggay_name'] ?? '');
+        $location = trim($_POST['baranggay_location'] ?? '');
+        $area     = trim($_POST['area_description'] ?? '');
+        $captain  = trim($_POST['baranggay_captain'] ?? '');
+        $contact  = trim($_POST['baranggay_contact_number'] ?? '');
+
+        if ($name !== '' && $location !== '' && $area !== '') {
+
+            $stmt = $pdo->prepare("
+                UPDATE baranggay
+                SET
+                    baranggay_name = ?,
+                    baranggay_location = ?,
+                    area_description = ?,
+                    baranggay_captain = ?,
+                    baranggay_contact_number = ?
+                WHERE baranggay_id = ?
+            ");
+
+            $stmt->execute([
+                $name,
+                $location,
+                $area,
+                $captain,
+                $contact,
+                $id
+            ]);
+
+            header("Location: index.php?section=baranggay");
+            exit;
+        }
     }
 }
 
-// Fetch Borrow Records
-if($section === 'borrow'){
+// Delete Baranggay
+if ($section === 'baranggay' && $action === 'delete') {
+    $id = (int) ($_GET['id'] ?? 0);
 
-    // Fetch Agents for borrow form
-    $stmt=$pdo->query("
+    $pdo->prepare("
+        DELETE FROM baranggay
+        WHERE baranggay_id = ?
+    ")->execute([$id]);
+
+    header("Location: index.php?section=baranggay");
+    exit;
+}
+
+
+
+// Assignments
+if ($section === 'assignments') {
+    $stmt = $pdo->query("
+        SELECT
+            a.*,
+            ag.agent_first_name,
+            ag.agent_last_name,
+            b.baranggay_name
+        FROM assignments a
+        INNER JOIN agents ag
+            ON a.agent_id = ag.agent_id
+        INNER JOIN baranggay b
+            ON a.baranggay_id = b.baranggay_id
+        ORDER BY a.assignment_id DESC
+    ");
+
+    $assignments = $stmt->fetchAll();
+
+    // Fetch agents for assignment form
+    $stmt = $pdo->query("
         SELECT
             agent_id,
             agent_first_name,
-            agent_last_name
+            agent_last_name,
+            agent_status
         FROM agents
-        ORDER BY agent_last_name,agent_first_name
+        ORDER BY agent_last_name
     ");
 
-    $agents  =  $stmt->fetchAll();
+    $availableAgents = $stmt->fetchAll();
 
-    // Fetch Books for borrow form
-    $stmt=$pdo->query("
-        SELECT
-            book_id,
-            book_title,
-            book_author
-        FROM books
-        ORDER By book_title
-    ");
-
-    $books = $stmt->fetchAll();
-
+    // Fetch barangays for assignment form
     $stmt = $pdo->query("
         SELECT
-            borrow.borrow_id,
-            borrow.borrow_date,
-            borrow.borrow_return_date,
-
-            agents.agent_first_name,
-            agents.agent_last_name,
-
-            books.book_title,
-            books.book_author
-
-        FROM borrow
-
-        INNER JOIN agents
-            ON borrow.agent_id = agents.agent_id
-
-        INNER JOIN books
-            ON borrow.book_id = books.book_id
-
-        ORDER BY borrow.borrow_id DESC
+            baranggay_id,
+            baranggay_name
+        FROM baranggay
+        ORDER BY baranggay_name
     ");
 
-    $borrowRecords = $stmt->fetchAll();
+    $barangayList = $stmt->fetchAll();
 }
 
-// Borrow a book
-if($section==='borrow' && $action==="create"){
+// Create Assignment
+if ($section === 'assignments' && $action === 'create' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-        
-        $agentId = (int)($_POST['agent_id'] ?? 0);
-        $bookId = (int)($_POST['book_id'] ?? 0);
+    $agentId    = (int) ($_POST['agent_id'] ?? 0);
+    $barangayId = (int) ($_POST['barangay_id'] ?? 0);
+    $shift      = trim($_POST['shift_name'] ?? 'whole_day');
+    $start      = trim($_POST['shift_start_time'] ?? '08:00:00');
+    $end        = trim($_POST['shift_end_time'] ?? '17:00:00');
 
-        if($agentId > 0  && $bookId >0){
+    if ($agentId > 0 && $barangayId > 0) {
 
-            // Check if agent has an unreturned book
-            $stmt = $pdo->prepare("
-                SELECT borrow_id
-                FROM borrow
-                WHERE  agent_id=?
-                    AND borrow_return_date is NULL
-                LIMIT 1
-            ");
+        // Re-check agent status on the server
+        $stmt = $pdo->prepare("
+            SELECT agent_status
+            FROM agents
+            WHERE agent_id = ?
+        ");
+        $stmt->execute([$agentId]);
+        $agentRow = $stmt->fetch();
 
-            $stmt->execute([$agentId]);
-            $agentBorrow = $stmt->fetch();
-
-            if($agentBorrow){
-                $_SESSION['alert'] = 'This agent cannot borrow another book because a previous book has not been returned';
-            } else {
-
-                // Check if book is already returned
-                $stmt = $pdo->prepare("
-                    SELECT borrow_id
-                    FROM borrow
-                    WHERE book_id=?
-                        AND borrow_return_date is NULL
-                    LIMIT 1
-                ");
-
-                $stmt->execute([$bookId]);
-                $bookBorrow = $stmt->fetch();
-
-                if($bookBorrow){
-                    $_SESSION['alert'] = 'This book cannot be borrowed because it has not been returned';
-                }else{
-
-                    // Create borrow record finally 
-                    $stmt = $pdo->prepare("
-                        INSERT INTO borrow(
-                            agent_id,
-                            book_id
-                        )
-                        VALUES(?,?)
-                    ");
-
-                    $stmt->execute([
-                        $agentId,
-                        $bookId
-                    ]);
-
-                    $_SESSION['alert'] = 'Book borrowed successfully';
-                }
-            }
-
-            header("Location: index.php?section=borrow");
+        if (!$agentRow || $agentRow['agent_status'] !== 'available') {
+            $_SESSION['alert'] = 'This agent is still on mission and cannot be assigned again.';
+            header("Location: index.php?section=assignments&action=create");
             exit;
         }
 
-    }
+        $stmt = $pdo->prepare("
+            INSERT INTO assignments (
+                agent_id,
+                baranggay_id,
+                shift_name,
+                shift_start_time,
+                shift_end_time
+            )
+            VALUES (?, ?, ?, ?, ?)
+        ");
 
+        $stmt->execute([
+            $agentId,
+            $barangayId,
+            $shift,
+            $start,
+            $end
+        ]);
+
+        $pdo->prepare("
+            UPDATE agents
+            SET agent_status = 'assigned'
+            WHERE agent_id = ?
+        ")->execute([$agentId]);
+
+        header("Location: index.php?section=assignments");
+        exit;
+    }
 }
 
-// Return a book
-if($section==='borrow' && $action==='return'){
-    $borrowId = (int) ($_GET['id'] ??0);
+// Cancel Assignment
+if ($section === 'assignments' && $action === 'cancel') {
+
+    $id = (int) ($_GET['id'] ?? 0);
 
     $stmt = $pdo->prepare("
-        UPDATE borrow
-        SET borrow_return_date = CURRENT_TIMESTAMP
-        WHERE borrow_id = ?
+        SELECT agent_id
+        FROM assignments
+        WHERE assignment_id = ?
     ");
 
-    $stmt->execute([$borrowId]);
+    $stmt->execute([$id]);
+    $row = $stmt->fetch();
 
-    $_SESSION['alert'] = "Book returned successfully.";
+    if ($row) {
+        $pdo->prepare("
+            UPDATE assignments
+            SET
+                assignment_status = 'cancelled',
+                assignment_end_date = CURRENT_TIMESTAMP,
+                assignment_cancel_reason = 'cancelled by manager'
+            WHERE assignment_id = ?
+        ")->execute([$id]);
 
-    header("Location: index.php?section=borrow");
+        $pdo->prepare("
+            UPDATE agents
+            SET agent_status = 'available'
+            WHERE agent_id = ?
+        ")->execute([$row['agent_id']]);
+    }
+
+    header("Location: index.php?section=assignments");
     exit;
 }
+
 
 ?>
 
@@ -393,18 +395,20 @@ if($section==='borrow' && $action==='return'){
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Library System</title>
+    <title>Desiganation System</title>
 </head>
 <body>
-    <h1>Simple Library System</h1>
+    <h1>Simple Designation System</h1>
     <a href="../auth/signout.php">Sign Out</a>
     <nav>
         <a href="index.php?section=agents">Agents</a>
-        <a href="index.php?section=books">Books</a>
-        <a href="index.php?section=borrow">Borrow</a>
+        <a href="index.php?section=baranggay">Baranggay</a>
+        <a href="index.php?section=assignments">Assignment</a>
     </nav>
     <hr>
-    <?php if($section==='agents'): ?>
+
+    <?php if ($section === 'agents'): ?>
+
         <h1>Agents</h1>
         <p>
             <a href="index.php?section=agents&action=create">
@@ -412,17 +416,59 @@ if($section==='borrow' && $action==='return'){
             </a>
         </p>
 
-        <?php if($action==='create'): ?>
+        <?php if ($action === 'create'): ?>
 
             <h2>Add Agent</h2>
 
             <form method="POST">
-                <p><label>First Name</label><br><input type="text" name="agent_first_name" required /></p>
-                <p><label>Last Name</label><br><input type="text" name="agent_last_name" required /></p>
-                <p><label>Position</label><br><input type="text" name="agent_position" required /></p>
-                <p><label>Contact Number</label><br><input type="text" name="agent_contact_number" required /></p>
-                <p><label>Email</label><br><input type="email" name="agent_email" required /></p>
-                <p><label>Address</label><br><input type="text" name="agent_address" required /></p>
+                <p>
+                    <label>First Name</label>
+                    <br>
+                    <input type="text"
+                        name="agent_first_name"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Last Name</label>
+                    <br>
+                    <input type="text"
+                        name="agent_last_name"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Position</label>
+                    <br>
+                    <input type="text"
+                        name="agent_position"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Contact Number</label>
+                    <br>
+                    <input type="text"
+                        name="agent_contact_number"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Email</label>
+                    <br>
+                    <input type="email"
+                        name="agent_email"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Address</label>
+                    <br>
+                    <input type="text"
+                        name="agent_address"
+                        required
+                    />
+                </p>
 
                 <button type="submit">
                     Save
@@ -433,18 +479,75 @@ if($section==='borrow' && $action==='return'){
                 </a>
             </form>
 
-        <?php elseif($action==='update'): ?>
+        <?php elseif ($action === 'update'): ?>
 
             <h2>Update Agent</h2>
 
             <form method="POST">
-                <p><label>First Name</label><br><input type="text" name="agent_first_name" value="<?= htmlspecialchars($agent['agent_first_name']) ?>" required /></p>
-                <p><label>Last Name</label><br><input type="text" name="agent_last_name" value="<?= htmlspecialchars($agent['agent_last_name']) ?>" required /></p>
-                <p><label>Position</label><br><input type="text" name="agent_position" value="<?= htmlspecialchars($agent['agent_position']) ?>" required /></p>
-                <p><label>Contact Number</label><br><input type="text" name="agent_contact_number" value="<?= htmlspecialchars($agent['agent_contact_number']) ?>" required /></p>
-                <p><label>Email</label><br><input type="email" name="agent_email" value="<?= htmlspecialchars($agent['agent_email']) ?>" required /></p>
-                <p><label>Address</label><br><input type="text" name="agent_address" value="<?= htmlspecialchars($agent['agent_address']) ?>" required /></p>
-                <p><label>Status</label><br><select name="agent_status" required><option value="available">available</option><option value="assigned">assigned</option><option value="on_leave">on_leave</option><option value="inactive">inactive</option></select></p>
+                <p>
+                    <label>First Name</label>
+                    <br>
+                    <input type="text"
+                        name="agent_first_name"
+                        value="<?= htmlspecialchars($agent['agent_first_name']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Last Name</label>
+                    <br>
+                    <input type="text"
+                        name="agent_last_name"
+                        value="<?= htmlspecialchars($agent['agent_last_name']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Position</label>
+                    <br>
+                    <input type="text"
+                        name="agent_position"
+                        value="<?= htmlspecialchars($agent['agent_position']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Contact Number</label>
+                    <br>
+                    <input type="text"
+                        name="agent_contact_number"
+                        value="<?= htmlspecialchars($agent['agent_contact_number']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Email</label>
+                    <br>
+                    <input type="email"
+                        name="agent_email"
+                        value="<?= htmlspecialchars($agent['agent_email']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Address</label>
+                    <br>
+                    <input type="text"
+                        name="agent_address"
+                        value="<?= htmlspecialchars($agent['agent_address']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Status</label>
+                    <br>
+                    <select name="agent_status" required>
+                        <option value="available">available</option>
+                        <option value="assigned">assigned</option>
+                        <option value="on_leave">on_leave</option>
+                        <option value="inactive">inactive</option>
+                    </select>
+                </p>
 
                 <button type="submit">
                     Update
@@ -457,7 +560,7 @@ if($section==='borrow' && $action==='return'){
 
         <?php else: ?>
 
-        <table border="1" cellpadding="8">
+            <table border="1" cellpadding="8">
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -468,392 +571,368 @@ if($section==='borrow' && $action==='return'){
                         <th>Email</th>
                         <th>Address</th>
                         <th>Status</th>
-                        <th>Created At</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach($agents as $agent): ?>
+                    <?php foreach ($agents as $agent): ?>
                         <tr>
-                            <td><?= htmlspecialchars($agent['agent_id']) ?></td>
-                            <td><?= htmlspecialchars($agent['agent_first_name']) ?></td>
-                            <td><?= htmlspecialchars($agent['agent_last_name']) ?></td>
-                            <td><?= htmlspecialchars($agent['agent_position']) ?></td>
-                            <td><?= htmlspecialchars($agent['agent_contact_number']) ?></td>
-                            <td><?= htmlspecialchars($agent['agent_email']) ?></td>
-                            <td><?= htmlspecialchars($agent['agent_address']) ?></td>
-                            <td><?= htmlspecialchars($agent['agent_status']) ?></td>
-                            <td><?= htmlspecialchars($agent['agent_created_at']) ?></td>
                             <td>
-                                <a href="index.php?section=agents&action=update&id=<?= $agent['agent_id'] ?>">Edit</a>
-                                |
-                                <a>Delete</a>
+                                <?= htmlspecialchars($agent['agent_id']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($agent['agent_first_name']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($agent['agent_last_name']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($agent['agent_position']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($agent['agent_contact_number']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($agent['agent_email']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($agent['agent_address']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($agent['agent_status']) ?>
+                            </td>
+                            <td>
+                                <a href="index.php?section=agents&action=update&id=<?= $agent['agent_id'] ?>">
+                                    Edit
+                                </a>
                             </td>
                         </tr>
-                    <?php endforeach?>
+                    <?php endforeach; ?>
                 </tbody>
             </table>
 
         <?php endif; ?>
 
-    
     <?php endif; ?>
 
-    <?php if($section==='books'): ?>
+    <?php if ($section === 'baranggay'): ?>
 
-            <h2>Books</h2>
-            <p>
-                <a href="index.php?section=books&action=create">
-                    Add Book
-                </a>
-            </p>
-
-            <?php if ($action === 'create'): ?>
-
-                <h3>Add Book</h3>
-
-                <form method="POST">
-
-                    <p>
-                        <label>Title:</label><br>
-                        <input
-                            type="text"
-                            name="book_title"
-                            required
-                        >
-                    </p>
-
-                    <p>
-                        <label>Author:</label><br>
-                        <input
-                            type="text"
-                            name="book_author"
-                            required
-                        >
-                    </p>
-
-                    <p>
-                        <label>Category:</label><br>
-                        <input
-                            type="text"
-                            name="book_category"
-                            required
-                        >
-                    </p>
-
-                    <button type="submit">
-                        Save
-                    </button>
-
-                    <a href="index.php?section=books">
-                        Cancel
-                    </a>
-
-                </form>
-
-            <?php elseif ($action === 'update'): ?>
-
-                <h3>Update Book</h3>
-
-                <form method="POST">
-
-                    <p>
-                        <label>Title:</label><br>
-                        <input
-                            type="text"
-                            name="book_title"
-                            value="<?= htmlspecialchars($book['book_title']) ?>"
-                            required
-                        >
-                    </p>
-
-                    <p>
-                        <label>Author:</label><br>
-                        <input
-                            type="text"
-                            name="book_author"
-                            value="<?= htmlspecialchars($book['book_author']) ?>"
-                            required
-                        >
-                    </p>
-
-                    <p>
-                        <label>Category:</label><br>
-                        <input
-                            type="text"
-                            name="book_category"
-                            value="<?= htmlspecialchars($book['book_category']) ?>"
-                            required
-                        >
-                    </p>
-
-                    <button type="submit">
-                        Update
-                    </button>
-
-                    <a href="index.php?section=books">
-                        Cancel
-                    </a>
-
-                </form>
-
-            <?php else: ?>
-
-                <table border="1" cellpadding="8">
-
-                    <thead>
-
-                        <tr>
-                            <th>ID</th>
-                            <th>Title</th>
-                            <th>Author</th>
-                            <th>Category</th>
-                            <th>Created At</th>
-                            <th>Actions</th>
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        <?php foreach ($books as $book): ?>
-
-                            <tr>
-
-                                <td>
-                                    <?= htmlspecialchars($book['book_id']) ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($book['book_title']) ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($book['book_author']) ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($book['book_category']) ?>
-                                </td>
-
-                                <td>
-                                    <?= htmlspecialchars($book['book_created_at']) ?>
-                                </td>
-
-                                <td>
-
-                                    <a href="index.php?section=books&action=update&id=<?= $book['book_id'] ?>">
-                                        Edit
-                                    </a>
-
-                                    |
-
-                                    <a
-                                        href="index.php?section=books&action=delete&id=<?= $book['book_id'] ?>"
-                                        onclick="return confirm('Delete this book?');"
-                                    >
-                                        Delete
-                                    </a>
-
-                                </td>
-
-                            </tr>
-
-                        <?php endforeach; ?>
-
-                    </tbody>
-
-                </table>
-
-            <?php endif; ?>
-
-
-    <?php endif; ?>
-
-    <?php if($section==='borrow'): ?>
-        <h1>Borrow</h1>
+        <h1>Baranggay</h1>
         <p>
-            <a href="index.php?section=borrow&action=create">
-                Borrow a Book  
+            <a href="index.php?section=baranggay&action=create">
+                Add Baranggay
             </a>
         </p>
 
-        <?php if($action==='create'):?>
-            <h3>Borrow a Book</h3>
+        <?php if ($action === 'create'): ?>
+
+            <h2>Add Baranggay</h2>
 
             <form method="POST">
+                <p>
+                    <label>Name</label>
+                    <br>
+                    <input type="text"
+                        name="baranggay_name"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Location</label>
+                    <br>
+                    <input type="text"
+                        name="baranggay_location"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Area Description</label>
+                    <br>
+                    <input type="text"
+                        name="area_description"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Captain</label>
+                    <br>
+                    <input type="text"
+                        name="baranggay_captain"
+                    />
+                </p>
+                <p>
+                    <label>Contact Number</label>
+                    <br>
+                    <input type="text"
+                        name="baranggay_contact_number"
+                    />
+                </p>
 
-                <label>Agent</label>
-                <br>
-                <select name=agent_id required>
-                    <option value="">
-                        -- Select Agent--
-                    </option>
-                    <?php foreach($agents as $agent): ?>
-                        <option value="<?= $agent['agent_id']?> ">
-                            <?= htmlspecialchars(
-                                $agent['agent_first_name']
-                                .' '.
-                                $agent['agent_last_name']
-                            )?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-
-                <br>
-                <br>
-
-                <label>Book</label>
-                <br>
-                <select name=book_id required>
-                    <option value="">
-                        -- Select Book--
-                    </option>
-                    <?php foreach($books as $book): ?>
-                        <option value="<?= $book['book_id']?> ">
-                            <?= htmlspecialchars(
-                                $book['book_title']
-                                .'-'.
-                                $book['book_author']
-                            )?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                
-                <br>
                 <button type="submit">
-                    Borrow
-                </button
+                    Save
+                </button>
 
-                <a href="index.php?section=borrow">
+                <a href="index.php?section=baranggay">
                     Cancel
-                </a
+                </a>
             </form>
 
+        <?php elseif ($action === 'update'): ?>
 
+            <?php
+            $id = (int) ($_GET['id'] ?? 0);
+            $stmt = $pdo->prepare("
+                SELECT *
+                FROM baranggay
+                WHERE baranggay_id = ?
+            ");
+            $stmt->execute([$id]);
+            $baranggay = $stmt->fetch();
+            ?>
+
+            <h2>Update Baranggay</h2>
+
+            <form method="POST">
+                <p>
+                    <label>Name</label>
+                    <br>
+                    <input type="text"
+                        name="baranggay_name"
+                        value="<?= htmlspecialchars($baranggay['baranggay_name']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Location</label>
+                    <br>
+                    <input type="text"
+                        name="baranggay_location"
+                        value="<?= htmlspecialchars($baranggay['baranggay_location']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Area Description</label>
+                    <br>
+                    <input type="text"
+                        name="area_description"
+                        value="<?= htmlspecialchars($baranggay['area_description']) ?>"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>Captain</label>
+                    <br>
+                    <input type="text"
+                        name="baranggay_captain"
+                        value="<?= htmlspecialchars($baranggay['baranggay_captain']) ?>"
+                    />
+                </p>
+                <p>
+                    <label>Contact Number</label>
+                    <br>
+                    <input type="text"
+                        name="baranggay_contact_number"
+                        value="<?= htmlspecialchars($baranggay['baranggay_contact_number']) ?>"
+                    />
+                </p>
+
+                <button type="submit">
+                    Update
+                </button>
+
+                <a href="index.php?section=baranggay">
+                    Cancel
+                </a>
+            </form>
 
         <?php else: ?>
 
-        <table border="1" cellpadding="8">
-
-            <thead>
-
-                <tr>
-                    <th>ID</th>
-                    <th>Agent</th>
-                    <th>Book</th>
-                    <th>Borrow Date</th>
-                    <th>Return Date</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                </tr>
-
-            </thead>
-
-
-            <tbody>
-
-                <?php foreach ($borrowRecords as $borrow): ?>
-
+            <table border="1" cellpadding="8">
+                <thead>
                     <tr>
-
-                        <td>
-                            <?= htmlspecialchars($borrow['borrow_id']) ?>
-                        </td>
-
-                        <td>
-
-                            <?= htmlspecialchars(
-                                $borrow['agent_first_name']
-                                . ' '
-                                . $borrow['agent_last_name']
-                            ) ?>
-
-                        </td>
-
-                        <td>
-
-                            <?= htmlspecialchars(
-                                $borrow['book_title']
-                            ) ?>
-
-                            -
-                            <?= htmlspecialchars(
-                                $borrow['book_author']
-                            ) ?>
-
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars($borrow['borrow_date']) ?>
-                        </td>
-
-                        <td>
-
-                            <?php if ($borrow['borrow_return_date']): ?>
-
-                                <?= htmlspecialchars(
-                                    $borrow['borrow_return_date']
-                                ) ?>
-
-                            <?php else: ?>
-
-                                Not returned
-
-                            <?php endif; ?>
-
-                        </td>
-
-                        <td>
-
-                            <?php if ($borrow['borrow_return_date']): ?>
-
-                                Returned
-
-                            <?php else: ?>
-
-                                Borrowed
-
-                            <?php endif; ?>
-
-                        </td>
-
-                        <td>
-
-                            <?php if (!$borrow['borrow_return_date']): ?>
-
-                                <a
-                                    href="index.php?section=borrow&action=return&id=<?= $borrow['borrow_id'] ?>"
-                                    onclick="return confirm('Mark this book as returned?');"
-                                >
-                                    Return
-                                </a>
-
-                            <?php endif; ?>
-
-                        </td>
-
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Location</th>
+                        <th>Area</th>
+                        <th>Captain</th>
+                        <th>Contact</th>
+                        <th>Actions</th>
                     </tr>
+                </thead>
+                <tbody>
+                    <?php foreach (($baranggays ?? []) as $bg): ?>
+                        <tr>
+                            <td>
+                                <?= htmlspecialchars($bg['baranggay_id']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($bg['baranggay_name']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($bg['baranggay_location']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($bg['area_description']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($bg['baranggay_captain']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($bg['baranggay_contact_number']) ?>
+                            </td>
+                            <td>
+                                <a href="index.php?section=baranggay&action=update&id=<?= $bg['baranggay_id'] ?>">
+                                    Edit
+                                </a>
+                                <a href="index.php?section=baranggay&action=delete&id=<?= $bg['baranggay_id'] ?>"
+                                    onclick="return confirm('Delete?');">
+                                    Delete
+                                </a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
 
-                <?php endforeach; ?>
+        <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($section === 'assignments'): ?>
 
-            </tbody>
+        <h1>Assignments</h1>
+        <p>
+            <a href="index.php?section=assignments&action=create">
+                Assign Agent
+            </a>
+        </p>
 
-        </table>
-        <?php endif;?>
+        <?php if ($action === 'create'): ?>
 
+            <h2>Assign Agent</h2>
+
+            <form method="POST" id="assignForm">
+                <p>
+                    <label>Agent</label>
+                    <br>
+                    <select name="agent_id" required>
+                        <?php foreach (($availableAgents ?? []) as $a): ?>
+                            <option value="<?= $a['agent_id'] ?>"
+                                data-status="<?= htmlspecialchars($a['agent_status']) ?>">
+                                <?= htmlspecialchars($a['agent_first_name'] . ' ' . $a['agent_last_name']) ?>
+                                <?php if ($a['agent_status'] !== 'available'): ?>
+                                    (<?= htmlspecialchars($a['agent_status']) ?>)
+                                <?php endif; ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+                <p>
+                    <label>Barangay</label>
+                    <br>
+                    <select name="barangay_id" required>
+                        <?php foreach (($barangayList ?? []) as $b): ?>
+                            <option value="<?= $b['baranggay_id'] ?>">
+                                <?= htmlspecialchars($b['baranggay_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+                <p>
+                    <label>Shift</label>
+                    <br>
+                    <select name="shift_name">
+                        <option value="whole_day">whole_day</option>
+                        <option value="morning">morning</option>
+                        <option value="afternoon">afternoon</option>
+                        <option value="night">night</option>
+                    </select>
+                </p>
+                <p>
+                    <label>Start</label>
+                    <br>
+                    <input type="time"
+                        name="shift_start_time"
+                        value="08:00"
+                        required
+                    />
+                </p>
+                <p>
+                    <label>End</label>
+                    <br>
+                    <input type="time"
+                        name="shift_end_time"
+                        value="17:00"
+                        required
+                    />
+                </p>
+
+                <button type="submit">
+                    Assign
+                </button>
+
+                <a href="index.php?section=assignments">
+                    Cancel
+                </a>
+            </form>
+
+        <?php else: ?>
+
+            <table border="1" cellpadding="8">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Agent</th>
+                        <th>Barangay</th>
+                        <th>Shift</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach (($assignments ?? []) as $as): ?>
+                        <tr>
+                            <td>
+                                <?= htmlspecialchars($as['assignment_id']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($as['agent_first_name'] . ' ' . $as['agent_last_name']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($as['baranggay_name']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($as['shift_name']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($as['assignment_status']) ?>
+                            </td>
+                            <td>
+                                <?php if ($as['assignment_status'] === 'active'): ?>
+                                    <a href="index.php?section=assignments&action=cancel&id=<?= $as['assignment_id'] ?>"
+                                        onclick="return confirm('Cancel?');">
+                                        Cancel
+                                    </a>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+
+        <?php endif; ?>
 
     <?php endif; ?>
-    
-</body>
-
-<?php if (isset($_SESSION['alert'])): ?>
 
     <script>
-        alert(<?=json_encode($_SESSION['alert'])?>);
+        document.getElementById('assignForm').addEventListener('submit', function (e) {
+            var select = document.querySelector('select[name="agent_id"]');
+            var option = select.options[select.selectedIndex];
+            if (option && option.dataset.status !== 'available') {
+                e.preventDefault();
+                alert('This agent is still on mission and cannot be assigned again.');
+            }
+        });
     </script>
 
-    <?php unset($_SESSION['alert']); ?>
-
-<?php endif; ?>
+</body>
 </html>
