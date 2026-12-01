@@ -5,7 +5,7 @@ require_once(__DIR__ . '/../functions/activity.php');
 require_once(__DIR__ . '/../functions/auth.php');
 require_once(__DIR__ . '/../functions/redirect.php');
 require_once(__DIR__ . '/../functions/session.php');
-define('BASE_URL', 'http://localhost/it3b'); 
+define('BASE_URL', 'http://localhost/it3bbb'); 
 
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'it3b_lab_db');
