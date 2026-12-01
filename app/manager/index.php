@@ -25,44 +25,52 @@ try{
 session_start();
 
 // Determin current section
-$section = $_GET['section'] ?? 'students';
+$section = $_GET['section'] ?? 'agents';
 
 // CRUD Operations
 $action = $_GET['action'] ?? '';
 
 
-// Students
 
 
-// Fetch students
-if($section === 'students'){
+// Fetch agents
+if($section === 'agents'){
     $stmt = $pdo->query("
         SELECT * 
-        FROM students
-        ORDER by student_id DESC
+        FROM agents
+        ORDER by agent_id DESC
     ");
 
-    $students = $stmt->fetchAll();
+    $agents = $stmt->fetchAll();
 }
 
 // Create Student
-if($section==='students' && $action==='create'){
+if($section==='agents' && $action==='create'){
 
     if($_SERVER['REQUEST_METHOD'] === 'POST'){
 
-        $firstName = trim($_POST['student_first_name'] ?? '');
-        $lastName = trim($_POST['student_last_name'] ?? '');
-        $course = trim($_POST['student_course'] ?? '');
+        $firstName = trim($_POST['agent_first_name'] ?? '');
+        $lastName = trim($_POST['agent_last_name'] ?? '');
+        $position = trim($_POST['agent_position'] ?? '');
+        $contactNumber = trim($_POST['agent_contact_number'] ?? '');
+        $email = trim($_POST['agent_email'] ?? '');
+        $address = trim($_POST['agent_address'] ?? '');
+        $status = trim($_POST['agent_status'] ?? '');
 
-        if($firstName !== '' && $lastName !=='' && $course!==''){
+
+        if($firstName !== '' && $lastName !=='' && $position !=='' && $contactNumber !=='' && $email !=='' && $address !=='' && $status !==''){
 
             $sql=("
-                INSERT INTO students (
-                    student_first_name,
-                    student_last_name,
-                    student_course
+                INSERT INTO agents (
+                    agent_first_name,
+                    agent_last_name,
+                    agent_position,
+                    agent_contact_number,
+                    agent_email,
+                    agent_address,
+                    agent_status
                 )
-                VALUES (?,?,?)
+                VALUES (?,?,?,?,?,?,?)
             ");
 
             $stmt = $pdo->prepare($sql);
@@ -70,12 +78,16 @@ if($section==='students' && $action==='create'){
             $stmt->execute([
                 $firstName,
                 $lastName,
-                $course
+                $position,
+                $contactNumber,
+                $email,
+                $address,
+                $status
             ]);
 
             //$_SESSION['alert'] = 'Student Saved Successfully';
 
-            header("Location: index.php?section=students");
+            header("Location: index.php?section=agents");
             exit;
 
         }
