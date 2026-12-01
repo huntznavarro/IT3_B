@@ -1,7 +1,7 @@
 <?php
 // Database Connection
 $host = 'localhost';
-$db = 'it3b_lab_db';
+$db = 'tigpaniid_db';
 $user ='root';
 $pass = '';
 $charset = 'utf8mb4';
@@ -24,12 +24,11 @@ try{
 // Session
 session_start();
 
-// Determin current section
+// Determine current section
 $section = $_GET['section'] ?? 'agents';
 
 // CRUD Operations
 $action = $_GET['action'] ?? '';
-
 
 
 
@@ -44,7 +43,7 @@ if($section === 'agents'){
     $agents = $stmt->fetchAll();
 }
 
-// Create Student
+// Create agents
 if($section==='agents' && $action==='create'){
 
     if($_SERVER['REQUEST_METHOD'] === 'POST'){
@@ -55,10 +54,9 @@ if($section==='agents' && $action==='create'){
         $contactNumber = trim($_POST['agent_contact_number'] ?? '');
         $email = trim($_POST['agent_email'] ?? '');
         $address = trim($_POST['agent_address'] ?? '');
-        $status = trim($_POST['agent_status'] ?? '');
 
 
-        if($firstName !== '' && $lastName !=='' && $position !=='' && $contactNumber !=='' && $email !=='' && $address !=='' && $status !==''){
+        if($firstName !== '' && $lastName !=='' && $position !=='' && $contactNumber !=='' && $email !=='' && $address !==''){
 
             $sql=("
                 INSERT INTO agents (
@@ -67,10 +65,70 @@ if($section==='agents' && $action==='create'){
                     agent_position,
                     agent_contact_number,
                     agent_email,
-                    agent_address,
-                    agent_status
+                    agent_address
                 )
-                VALUES (?,?,?,?,?,?,?)
+                VALUES (?,?,?,?,?,?)
+            ");
+
+            $stmt = $pdo->prepare($sql);
+
+            $stmt->execute([
+                $firstName,
+                $lastName,
+                $position,
+                $contactNumber,
+                $email,
+                $address
+            ]);
+
+            header("Location: index.php?section=agents");
+            exit;
+
+        }
+    }
+
+}
+
+// Update agent
+if($section==='agents'&& $action==='update'){
+    
+    $agentId = (int) ($_GET['id'] ?? 0);
+
+    // Retrieve Agent Information
+    $stmt =  $pdo->prepare("
+        SELECT *
+        FROM agents
+        WHERE agent_id =?
+    ");
+
+    $stmt->execute([$agentId]);
+
+    $agent = $stmt->fetch();
+
+    // Update agent Info 
+    if($_SERVER['REQUEST_METHOD'] === 'POST'){
+
+        $firstName = trim($_POST['agent_first_name'] ?? '');
+        $lastName = trim($_POST['agent_last_name'] ?? '');
+        $position = trim($_POST['agent_position'] ?? '');
+        $contactNumber = trim($_POST['agent_contact_number'] ?? '');
+        $email = trim($_POST['agent_email'] ?? '');
+        $address = trim($_POST['agent_address'] ?? '');
+        $status = trim($_POST['agent_status'] ?? '');
+
+        if($firstName !== '' && $lastName !=='' && $position !=='' && $contactNumber !=='' && $email !=='' && $address !=='' && $status !==''){
+
+
+            $sql=("
+                UPDATE agents SET
+                    agent_first_name = ?,
+                    agent_last_name = ?,
+                    agent_position = ?,
+                    agent_contact_number = ?,
+                    agent_email = ?,
+                    agent_address = ?,
+                    agent_status = ?
+                WHERE agent_id = ?
             ");
 
             $stmt = $pdo->prepare($sql);
@@ -82,65 +140,13 @@ if($section==='agents' && $action==='create'){
                 $contactNumber,
                 $email,
                 $address,
-                $status
+                $status,
+                $agentId
             ]);
 
-            //$_SESSION['alert'] = 'Student Saved Successfully';
+            $_SESSION['alert'] = 'agents Updated Successfully';
 
             header("Location: index.php?section=agents");
-            exit;
-
-        }
-    }
-
-}
-
-// Update Student
-if($section==='students'&& $action==='update'){
-    
-    $studentId = (int) ($_GET['id'] ?? 0);
-
-    // Retrieve Student Information
-    $stmt =  $pdo->prepare("
-        SELECT *
-        FROM students
-        WHERE student_id =?
-    ");
-
-    $stmt->execute([$studentId]);
-
-    $student = $stmt->fetch();
-
-    // Update Student Info 
-    if($_SERVER['REQUEST_METHOD'] === 'POST'){
-
-        $firstName = trim($_POST['student_first_name'] ?? '');
-        $lastName = trim($_POST['student_last_name'] ?? '');
-        $course = trim($_POST['student_course'] ?? '');
-
-        if($firstName !== '' && $lastName !=='' && $course!==''){
-
-            $sql=("
-                UPDATE students
-                SET
-                    student_first_name=?,
-                    student_last_name=?,
-                    student_course =?
-                WHERE student_id=?
-            ");
-
-            $stmt = $pdo->prepare($sql);
-
-            $stmt->execute([
-                $firstName,
-                $lastName,
-                $course,
-                $studentId
-            ]);
-
-            $_SESSION['alert'] = 'Student Updated Successfully';
-
-            header("Location: index.php?section=students");
             exit;
 
         }
@@ -244,17 +250,17 @@ if ($section === 'books' && $action === 'update') {
 // Fetch Borrow Records
 if($section === 'borrow'){
 
-    // Fetch Students for borrow form
+    // Fetch Agents for borrow form
     $stmt=$pdo->query("
         SELECT
-            student_id,
-            student_first_name,
-            student_last_name
-        FROM students
-        ORDER BY student_last_name,student_first_name
+            agent_id,
+            agent_first_name,
+            agent_last_name
+        FROM agents
+        ORDER BY agent_last_name,agent_first_name
     ");
 
-    $students  =  $stmt->fetchAll();
+    $agents  =  $stmt->fetchAll();
 
     // Fetch Books for borrow form
     $stmt=$pdo->query("
@@ -274,16 +280,16 @@ if($section === 'borrow'){
             borrow.borrow_date,
             borrow.borrow_return_date,
 
-            students.student_first_name,
-            students.student_last_name,
+            agents.agent_first_name,
+            agents.agent_last_name,
 
             books.book_title,
             books.book_author
 
         FROM borrow
 
-        INNER JOIN students
-            ON borrow.student_id = students.student_id
+        INNER JOIN agents
+            ON borrow.agent_id = agents.agent_id
 
         INNER JOIN books
             ON borrow.book_id = books.book_id
@@ -299,25 +305,25 @@ if($section==='borrow' && $action==="create"){
 
     if($_SERVER['REQUEST_METHOD'] === 'POST'){
         
-        $studentId = (int)($_POST['student_id'] ?? 0);
+        $agentId = (int)($_POST['agent_id'] ?? 0);
         $bookId = (int)($_POST['book_id'] ?? 0);
 
-        if($studentId > 0  && $bookId >0){
+        if($agentId > 0  && $bookId >0){
 
-            // Check if student has an unreturned book
+            // Check if agent has an unreturned book
             $stmt = $pdo->prepare("
                 SELECT borrow_id
                 FROM borrow
-                WHERE  student_id=?
+                WHERE  agent_id=?
                     AND borrow_return_date is NULL
                 LIMIT 1
             ");
 
-            $stmt->execute([$studentId]);
-            $studentBorrow = $stmt->fetch();
+            $stmt->execute([$agentId]);
+            $agentBorrow = $stmt->fetch();
 
-            if($studentBorrow){
-                $_SESSION['alert'] = 'This student cannot borrow another book because a previous book has not been returned';
+            if($agentBorrow){
+                $_SESSION['alert'] = 'This agent cannot borrow another book because a previous book has not been returned';
             } else {
 
                 // Check if book is already returned
@@ -339,14 +345,14 @@ if($section==='borrow' && $action==="create"){
                     // Create borrow record finally 
                     $stmt = $pdo->prepare("
                         INSERT INTO borrow(
-                            student_id,
+                            agent_id,
                             book_id
                         )
                         VALUES(?,?)
                     ");
 
                     $stmt->execute([
-                        $studentId,
+                        $agentId,
                         $bookId
                     ]);
 
@@ -393,98 +399,58 @@ if($section==='borrow' && $action==='return'){
     <h1>Simple Library System</h1>
     <a href="../auth/signout.php">Sign Out</a>
     <nav>
-        <a href="index.php?section=students">Students</a>
+        <a href="index.php?section=agents">Agents</a>
         <a href="index.php?section=books">Books</a>
         <a href="index.php?section=borrow">Borrow</a>
     </nav>
     <hr>
-    <?php if($section==='students'): ?>
-        <h1>Students</h1>
+    <?php if($section==='agents'): ?>
+        <h1>Agents</h1>
         <p>
-            <a href="index.php?section=students&action=create">
-                Add Student
+            <a href="index.php?section=agents&action=create">
+                Add Agent
             </a>
         </p>
 
         <?php if($action==='create'): ?>
 
-            <h2>Add student</h2>
+            <h2>Add Agent</h2>
 
             <form method="POST">
-                <p>
-                    <label>First Name</label>
-                    <br>
-                    <input type="text"
-                        name="student_first_name"
-                        required
-                    />
-                </p>
-                <p>
-                    <label>Last Name</label>
-                    <br>
-                    <input type="text"
-                        name="student_last_name"
-                        required
-                    />
-                </p>
-                
-                <p>
-                    <label>Course</label>
-                    <br>
-                    <input type="text"
-                        name="student_course"
-                        required
-                    />
-                </p>
+                <p><label>First Name</label><br><input type="text" name="agent_first_name" required /></p>
+                <p><label>Last Name</label><br><input type="text" name="agent_last_name" required /></p>
+                <p><label>Position</label><br><input type="text" name="agent_position" required /></p>
+                <p><label>Contact Number</label><br><input type="text" name="agent_contact_number" required /></p>
+                <p><label>Email</label><br><input type="email" name="agent_email" required /></p>
+                <p><label>Address</label><br><input type="text" name="agent_address" required /></p>
 
                 <button type="submit">
                     Save
                 </button>
 
-                <a href="index.php?section=students">
+                <a href="index.php?section=agents">
                     Cancel
                 </a>
             </form>
 
         <?php elseif($action==='update'): ?>
 
-            <h2>Update Student</h2>
+            <h2>Update Agent</h2>
 
             <form method="POST">
-                <p>
-                    <label>First Name</label>
-                    <br>
-                    <input type="text"
-                        name="student_first_name"
-                        value="<?=  htmlspecialchars($student['student_first_name'])?>"
-                        required
-                    />
-                </p>
-                <p>
-                    <label>Last Name</label>
-                    <br>
-                    <input type="text"
-                        name="student_last_name"
-                        value="<?=  htmlspecialchars($student['student_last_name'])?>"
-                        required
-                    />
-                </p>
-                
-                <p>
-                    <label>Course</label>
-                    <br>
-                    <input type="text"
-                        name="student_course"
-                        value="<?=  htmlspecialchars($student['student_course'])?>"
-                        required
-                    />
-                </p>
+                <p><label>First Name</label><br><input type="text" name="agent_first_name" value="<?= htmlspecialchars($agent['agent_first_name']) ?>" required /></p>
+                <p><label>Last Name</label><br><input type="text" name="agent_last_name" value="<?= htmlspecialchars($agent['agent_last_name']) ?>" required /></p>
+                <p><label>Position</label><br><input type="text" name="agent_position" value="<?= htmlspecialchars($agent['agent_position']) ?>" required /></p>
+                <p><label>Contact Number</label><br><input type="text" name="agent_contact_number" value="<?= htmlspecialchars($agent['agent_contact_number']) ?>" required /></p>
+                <p><label>Email</label><br><input type="email" name="agent_email" value="<?= htmlspecialchars($agent['agent_email']) ?>" required /></p>
+                <p><label>Address</label><br><input type="text" name="agent_address" value="<?= htmlspecialchars($agent['agent_address']) ?>" required /></p>
+                <p><label>Status</label><br><select name="agent_status" required><option value="available">available</option><option value="assigned">assigned</option><option value="on_leave">on_leave</option><option value="inactive">inactive</option></select></p>
 
                 <button type="submit">
                     Update
                 </button>
 
-                <a href="index.php?section=students">
+                <a href="index.php?section=agents">
                     Cancel
                 </a>
             </form>
@@ -497,35 +463,32 @@ if($section==='borrow' && $action==='return'){
                         <th>ID</th>
                         <th>First Name</th>
                         <th>Last Name</th>
-                        <th>Course</th>
+                        <th>Position</th>
+                        <th>Contact</th>
+                        <th>Email</th>
+                        <th>Address</th>
+                        <th>Status</th>
                         <th>Created At</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach($students as $student): ?>
+                    <?php foreach($agents as $agent): ?>
                         <tr>
+                            <td><?= htmlspecialchars($agent['agent_id']) ?></td>
+                            <td><?= htmlspecialchars($agent['agent_first_name']) ?></td>
+                            <td><?= htmlspecialchars($agent['agent_last_name']) ?></td>
+                            <td><?= htmlspecialchars($agent['agent_position']) ?></td>
+                            <td><?= htmlspecialchars($agent['agent_contact_number']) ?></td>
+                            <td><?= htmlspecialchars($agent['agent_email']) ?></td>
+                            <td><?= htmlspecialchars($agent['agent_address']) ?></td>
+                            <td><?= htmlspecialchars($agent['agent_status']) ?></td>
+                            <td><?= htmlspecialchars($agent['agent_created_at']) ?></td>
                             <td>
-                                <?= htmlspecialchars($student['student_id']) ?>
-                            </td>
-                            <td>
-                                <?= htmlspecialchars($student['student_first_name']) ?>
-                            </td>
-                            <td>
-                                <?= htmlspecialchars($student['student_last_name']) ?>
-                            </td>
-                            <td>
-                                <?= htmlspecialchars($student['student_course']) ?>
-                            </td>
-                            <td>
-                                <?= htmlspecialchars($student['student_created_at']) ?>
-                            </td>
-                            <td>
-                                <a href="index.php?section=students&action=update&id=<?= $student['student_id'] ?>">Edit</a>
+                                <a href="index.php?section=agents&action=update&id=<?= $agent['agent_id'] ?>">Edit</a>
                                 |
                                 <a>Delete</a>
                             </td>
-
                         </tr>
                     <?php endforeach?>
                 </tbody>
@@ -539,7 +502,6 @@ if($section==='borrow' && $action==='return'){
     <?php if($section==='books'): ?>
 
             <h2>Books</h2>
-
             <p>
                 <a href="index.php?section=books&action=create">
                     Add Book
@@ -721,18 +683,18 @@ if($section==='borrow' && $action==='return'){
 
             <form method="POST">
 
-                <label>Student</label>
+                <label>Agent</label>
                 <br>
-                <select name=student_id required>
+                <select name=agent_id required>
                     <option value="">
-                        -- Select Student--
+                        -- Select Agent--
                     </option>
-                    <?php foreach($students as $student): ?>
-                        <option value="<?= $student['student_id']?> ">
+                    <?php foreach($agents as $agent): ?>
+                        <option value="<?= $agent['agent_id']?> ">
                             <?= htmlspecialchars(
-                                $student['student_first_name']
+                                $agent['agent_first_name']
                                 .' '.
-                                $student['student_last_name']
+                                $agent['agent_last_name']
                             )?>
                         </option>
                     <?php endforeach; ?>
@@ -778,7 +740,7 @@ if($section==='borrow' && $action==='return'){
 
                 <tr>
                     <th>ID</th>
-                    <th>Student</th>
+                    <th>Agent</th>
                     <th>Book</th>
                     <th>Borrow Date</th>
                     <th>Return Date</th>
@@ -802,9 +764,9 @@ if($section==='borrow' && $action==='return'){
                         <td>
 
                             <?= htmlspecialchars(
-                                $borrow['student_first_name']
+                                $borrow['agent_first_name']
                                 . ' '
-                                . $borrow['student_last_name']
+                                . $borrow['agent_last_name']
                             ) ?>
 
                         </td>
@@ -879,7 +841,6 @@ if($section==='borrow' && $action==='return'){
 
         </table>
         <?php endif;?>
-
 
 
     <?php endif; ?>
