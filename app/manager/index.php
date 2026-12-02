@@ -302,8 +302,12 @@ if ($section === 'assignments' && $action === 'create' && $_SERVER['REQUEST_METH
     $agentId    = (int) ($_POST['agent_id'] ?? 0);
     $barangayId = (int) ($_POST['barangay_id'] ?? 0);
     $shift      = trim($_POST['shift_name'] ?? 'whole_day');
-    $start      = trim($_POST['shift_start_time'] ?? '08:00:00');
-    $end        = trim($_POST['shift_end_time'] ?? '17:00:00');
+    $assignmentDate    = trim($_POST['assignment_date'] ?? '');
+    $assignmentEndDate = trim($_POST['assignment_end_date'] ?? '');
+
+    if ($assignmentDate === '') {
+        $assignmentDate = date('Y-m-d H:i:s');
+    }
 
     if ($agentId > 0 && $barangayId > 0) {
 
@@ -327,8 +331,8 @@ if ($section === 'assignments' && $action === 'create' && $_SERVER['REQUEST_METH
                 agent_id,
                 baranggay_id,
                 shift_name,
-                shift_start_time,
-                shift_end_time
+                assignment_date,
+                assignment_end_date
             )
             VALUES (?, ?, ?, ?, ?)
         ");
@@ -337,8 +341,8 @@ if ($section === 'assignments' && $action === 'create' && $_SERVER['REQUEST_METH
             $agentId,
             $barangayId,
             $shift,
-            $start,
-            $end
+            $assignmentDate,
+            $assignmentEndDate !== '' ? $assignmentEndDate : null
         ]);
 
         $pdo->prepare("
@@ -349,6 +353,55 @@ if ($section === 'assignments' && $action === 'create' && $_SERVER['REQUEST_METH
 
         header("Location: index.php?section=assignments");
         exit;
+    }
+}
+
+// Update Assignment
+if ($section === 'assignments' && $action === 'update') {
+
+    $id = (int) ($_GET['id'] ?? 0);
+
+    $stmt = $pdo->prepare("
+        SELECT *
+        FROM assignments
+        WHERE assignment_id = ?
+    ");
+    $stmt->execute([$id]);
+    $assignment = $stmt->fetch();
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+        $agentId           = (int) ($_POST['agent_id'] ?? 0);
+        $barangayId        = (int) ($_POST['barangay_id'] ?? 0);
+        $shift             = trim($_POST['shift_name'] ?? 'whole_day');
+        $assignmentDate    = trim($_POST['assignment_date'] ?? '');
+        $assignmentEndDate = trim($_POST['assignment_end_date'] ?? '');
+
+        if ($agentId > 0 && $barangayId > 0) {
+
+            $stmt = $pdo->prepare("
+                UPDATE assignments
+                SET
+                    agent_id = ?,
+                    baranggay_id = ?,
+                    shift_name = ?,
+                    assignment_date = ?,
+                    assignment_end_date = ?
+                WHERE assignment_id = ?
+            ");
+
+            $stmt->execute([
+                $agentId,
+                $barangayId,
+                $shift,
+                $assignmentDate,
+                $assignmentEndDate !== '' ? $assignmentEndDate : null,
+                $id
+            ]);
+
+            header("Location: index.php?section=assignments");
+            exit;
+        }
     }
 }
 
@@ -848,26 +901,80 @@ if ($section === 'assignments' && $action === 'cancel') {
                     </select>
                 </p>
                 <p>
-                    <label>Start</label>
+                    <label>Assignment Date</label>
                     <br>
-                    <input type="time"
-                        name="shift_start_time"
-                        value="08:00"
+                    <input type="date"
+                        name="assignment_date"
+                        value="<?= date('Y-m-d') ?>"
                         required
                     />
                 </p>
                 <p>
-                    <label>End</label>
+                    <label>Assignment End Date</label>
                     <br>
-                    <input type="time"
-                        name="shift_end_time"
-                        value="17:00"
-                        required
+                    <input type="date"
+                        name="assignment_end_date"
                     />
                 </p>
 
                 <button type="submit">
                     Assign
+                </button>
+
+                <a href="index.php?section=assignments">
+                    Cancel
+                </a>
+            </form>
+
+        <?php elseif ($action === 'update'): ?>
+
+            <h2>Edit Assignment</h2>
+
+            <form method="POST">
+                <p>
+                    <label>Agent</label>
+                    <br>
+                    <select name="agent_id" required>
+                        <?php foreach (($availableAgents ?? []) as $a): ?>
+                            <option value="<?= $a['agent_id'] ?>" <?= $a['agent_id'] == $assignment['agent_id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($a['agent_first_name'] . ' ' . $a['agent_last_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+                <p>
+                    <label>Barangay</label>
+                    <br>
+                    <select name="barangay_id" required>
+                        <?php foreach (($barangayList ?? []) as $b): ?>
+                            <option value="<?= $b['baranggay_id'] ?>" <?= $b['baranggay_id'] == $assignment['baranggay_id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($b['baranggay_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+                <p>
+                    <label>Shift</label>
+                    <br>
+                    <select name="shift_name">
+                        <?php foreach (['whole_day', 'morning', 'afternoon', 'night'] as $s): ?>
+                            <option value="<?= $s ?>" <?= $s === $assignment['shift_name'] ? 'selected' : '' ?>><?= $s ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+                <p>
+                    <label>Assignment Date</label>
+                    <br>
+                    <input type="date" name="assignment_date" value="<?= date('Y-m-d', strtotime($assignment['assignment_date'])) ?>" required />
+                </p>
+                <p>
+                    <label>Assignment End Date</label>
+                    <br>
+                    <input type="date" name="assignment_end_date" value="<?= $assignment['assignment_end_date'] ? date('Y-m-d', strtotime($assignment['assignment_end_date'])) : '' ?>" />
+                </p>
+
+                <button type="submit">
+                    Update
                 </button>
 
                 <a href="index.php?section=assignments">
@@ -885,6 +992,8 @@ if ($section === 'assignments' && $action === 'cancel') {
                         <th>Barangay</th>
                         <th>Shift</th>
                         <th>Status</th>
+                        <th>Assignment Date</th>
+                        <th>Assignment End Date</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -907,6 +1016,21 @@ if ($section === 'assignments' && $action === 'cancel') {
                                 <?= htmlspecialchars($as['assignment_status']) ?>
                             </td>
                             <td>
+                                <?= htmlspecialchars($as['assignment_date']) ?>
+                            </td>
+                            <td>
+                                <?php if ($as['assignment_end_date']): ?>
+                                    <?= htmlspecialchars($as['assignment_end_date']) ?>
+                                <?php else: ?>
+                                    Not ended
+                                <?php endif; ?>
+                            </td>
+                                    
+                            <td>
+                                <a href="index.php?section=assignments&action=update&id=<?= $as['assignment_id'] ?>">
+                                    Edit
+                                </a>
+                                |
                                 <?php if ($as['assignment_status'] === 'active'): ?>
                                     <a href="index.php?section=assignments&action=cancel&id=<?= $as['assignment_id'] ?>"
                                         onclick="return confirm('Cancel?');">
@@ -924,7 +1048,8 @@ if ($section === 'assignments' && $action === 'cancel') {
     <?php endif; ?>
 
     <script>
-        document.getElementById('assignForm').addEventListener('submit', function (e) {
+        var assignForm = document.getElementById('assignForm');
+        if (assignForm) assignForm.addEventListener('submit', function (e) {
             var select = document.querySelector('select[name="agent_id"]');
             var option = select.options[select.selectedIndex];
             if (option && option.dataset.status !== 'available') {

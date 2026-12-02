@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS agent(
+CREATE TABLE IF NOT EXISTS agents(
 
     agent_id INT PRIMARY KEY AUTO_INCREMENT,
 
@@ -17,12 +17,22 @@ CREATE TABLE IF NOT EXISTS agent(
         DEFAULT 'available',
 
     agent_created_at TIMESTAMP NOT NULL
-        DEFAULT CURRENT_TIMESTAMP,
-
+        DEFAULT CURRENT_TIMESTAMP
 
 )ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_general_ci;
+
+
+-- Agents
+INSERT INTO agents
+    (agent_code, agent_first_name, agent_middle_name, agent_last_name,
+     agent_position, agent_contact_number, agent_email, agent_address, agent_status)
+VALUES
+    ('AGT-001', 'bibing',   'bahaynon',  'bayantong',  'Tanod',     '09171234501', 'jelbier@email.com',  'Dahilayan',   'assigned'),
+    ('AGT-002', 'junber',  'bahaynon',   'banyogan',     'Tanod',     '09171234502', 'junbers@email.com',   'Sankanan',    'assigned'),
+    ('AGT-003', 'mattdong',  'oyong',     'ernane',      'Head Tanod','09171234503', 'matt@email.com',    'ticala',    'available'),
+    ('AGT-004', 'jv',    'soco',  'espinosa',   'Tanod',     '09171234504', 'jv@email.com',   'lindaban',      'on_leave');
 
 
 CREATE TABLE IF NOT EXISTS baranggay(
@@ -37,17 +47,14 @@ CREATE TABLE IF NOT EXISTS baranggay(
     baranggay_contact_number VARCHAR(15) NULL,
 
     baranggay_created_at TIMESTAMP NOT NULL
-        DEFAULT CURRENT_TIMESTAMP,
-
+        DEFAULT CURRENT_TIMESTAMP
 
 )ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_general_ci;
 
 
-
-
-CREATE TABLE IF NOT EXISTS assignment(
+CREATE TABLE IF NOT EXISTS assignments(
 
     assignment_id INT AUTO_INCREMENT PRIMARY KEY,
 
@@ -56,8 +63,6 @@ CREATE TABLE IF NOT EXISTS assignment(
 
     -- what the agent does and when
     shift_name ENUM('morning','afternoon','night','whole_day') NOT NULL,
-    shift_start_time TIME NOT NULL,
-    shift_end_time TIME NOT NULL,
 
     assignment_date TIMESTAMP NOT NULL
         DEFAULT CURRENT_TIMESTAMP,
@@ -87,7 +92,7 @@ CREATE TABLE IF NOT EXISTS assignment(
 
     CONSTRAINT fk_assignment_agent
         FOREIGN KEY (agent_id)
-        REFERENCES agent(agent_id)
+        REFERENCES agents(agent_id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
@@ -102,3 +107,32 @@ DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_general_ci;
 
 
+
+-- Baranggays
+INSERT INTO baranggay
+    (baranggay_name, baranggay_location, area_description, baranggay_captain, baranggay_contact_number)
+VALUES
+    ('dahilayan',   'North District',  'Residential area',  'Cap. Sagonlay',    '09181234561'),
+    ('Sankanan',    'South District',  'Commercial area',   'Cap. Salvo',    '09181234562'),
+    ('ticala',    'East District',   'Industrial area',   'Cap. barzaga',   '09181234563'),
+    ('lindaban',      'West District',   'Agricultural area', 'Cap.  Tolentino', '09181234564');
+
+
+-- Baranggays
+INSERT INTO baranggay
+    (baranggay_name, baranggay_location, area_description, baranggay_captain, baranggay_contact_number)
+VALUES
+    ('dahilayan',   'North District',  'Residential area',  'Cap. Sagonlay',    '09181234561'),
+    ('Sankanan',    'South District',  'Commercial area',   'Cap. Salvo',    '09181234562'),
+    ('ticala',    'East District',   'Industrial area',   'Cap. barzaga',   '09181234563'),
+    ('lindaban',      'West District',   'Agricultural area', 'Cap.  Tolentino', '09181234564');
+
+
+
+-- Assignments
+INSERT INTO assignments
+    (agent_id, baranggay_id, shift_name, assignment_date, assignment_end_date, assignment_status)
+VALUES
+    (1, 1, 'morning',   '2026-12-02 08:00:00', NULL,                    'active'),
+    (2, 2, 'afternoon', '2026-12-02 13:00:00', NULL,                    'active'),
+    (3, 3, 'night',     '2026-12-01 20:00:00', '2026-12-01 23:00:00', 'completed');
