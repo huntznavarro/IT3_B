@@ -7,6 +7,21 @@ $stmt = $pdo->prepare("SELECT agent_id FROM agents WHERE user_id = :uid LIMIT 1"
 $stmt->execute([':uid' => $_SESSION['user_id']]);
 $agentId = $stmt->fetchColumn() ?: null;
 
+// Fetch agent display name
+$agentName = '';
+$initials = '';
+if ($agentId) {
+    $nStmt = $pdo->prepare("SELECT agent_first_name, agent_last_name FROM agents WHERE agent_id = ?");
+    $nStmt->execute([$agentId]);
+    $nRow = $nStmt->fetch();
+    if ($nRow) {
+        $first = $nRow['agent_first_name'];
+        $last  = $nRow['agent_last_name'];
+        $agentName = trim($first . ' ' . $last);
+        $initials = strtoupper(substr($first, 0, 1) . substr($last, 0, 1));
+    }
+}
+
 // KPIs
 $totalAcc = 0; $monthAcc = 0; $assignedAcc = 0;
 if ($agentId) {
@@ -89,11 +104,22 @@ if ($agentId) {
         .borrow-status.borrowed { background: #fff3e0; color: #ef6c00; }
         .topbar { width: 100%; max-width: 1300px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
         .topbar a { color: #1976d2; text-decoration: none; font-weight: 500; }
+        .profile { display: flex; align-items: center; gap: 0.75rem; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: #1976d2; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 0.9rem; }
+        .profile-name { font-weight: 500; color: #212121; font-size: 0.95rem; }
+        .profile-status { font-size: 0.75rem; color: #9e9e9e; }
+        @media (max-width: 760px) { .profile-name { font-size: 0.85rem; } }
     </style>
 </head>
 <body>
     <div class="topbar">
-        <h1 style="font-weight:400;">Accomplishment Report</h1>
+        <div class="profile">
+            <div class="avatar"><?= htmlspecialchars($initials ?: 'AG') ?></div>
+            <div class="profile-text">
+                <div class="profile-name"><?= htmlspecialchars($agentName ?: 'Agent') ?></div>
+                <div class="profile-status">Logged in</div>
+            </div>
+        </div>
         <a href="../auth/signout.php">Sign Out</a>
     </div>
 
