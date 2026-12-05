@@ -17,22 +17,17 @@ CREATE TABLE IF NOT EXISTS agents(
         DEFAULT 'available',
 
     agent_created_at TIMESTAMP NOT NULL
-        DEFAULT CURRENT_TIMESTAMP
+        DEFAULT CURRENT_TIMESTAMP,
+
+    user_id INT NULL,
+
+    CONSTRAINT fk_agents_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+        ON DELETE SET NULL
 
 )ENGINE=InnoDB
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_general_ci;
-
-
--- Agents
-INSERT INTO agents
-    (agent_code, agent_first_name, agent_middle_name, agent_last_name,
-     agent_position, agent_contact_number, agent_email, agent_address, agent_status)
-VALUES
-    ('AGT-001', 'bibing',   'bahaynon',  'bayantong',  'Tanod',     '09171234501', 'jelbier@email.com',  'Dahilayan',   'assigned'),
-    ('AGT-002', 'junber',  'bahaynon',   'banyogan',     'Tanod',     '09171234502', 'junbers@email.com',   'Sankanan',    'assigned'),
-    ('AGT-003', 'mattdong',  'oyong',     'ernane',      'Head Tanod','09171234503', 'matt@email.com',    'ticala',    'available'),
-    ('AGT-004', 'jv',    'soco',  'espinosa',   'Tanod',     '09171234504', 'jv@email.com',   'lindaban',      'on_leave');
 
 
 CREATE TABLE IF NOT EXISTS baranggay(
@@ -148,3 +143,18 @@ VALUES
     (1, 1, 'morning',   '2026-12-02 08:00:00', NULL,                    'active'),
     (2, 2, 'afternoon', '2026-12-02 13:00:00', NULL,                    'active'),
     (3, 3, 'night',     '2026-12-01 20:00:00', '2026-12-01 23:00:00', 'completed');
+
+CREATE TABLE IF NOT EXISTS accomplishments (
+    accomplishment_id INT AUTO_INCREMENT PRIMARY KEY,
+    agent_id INT NOT NULL,
+    assignment_id INT NULL,
+    accomplishment_description VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_accomplishments_agent
+        FOREIGN KEY (agent_id) REFERENCES agents(agent_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_accomplishments_assignment
+        FOREIGN KEY (assignment_id) REFERENCES assignments(assignment_id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
