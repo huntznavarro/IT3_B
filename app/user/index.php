@@ -12,7 +12,8 @@ $initials  = $agent ? strtoupper(substr($agent['agent_first_name'], 0, 1) . subs
 
 // KPIs
 $totalAcc = 0; $monthAcc = 0; $assignedAcc = 0;
-$recent = []; $monthLabels = []; $monthCounts = [];
+$recent = [];     $monthLabels = []; $monthCounts = [];
+    $barangayLabels = []; $barangayCounts = [];
 if ($agentId) {
     $totalAcc    = (int) $pdo->query("SELECT COUNT(*) FROM accomplishments WHERE agent_id = " . (int)$agentId)->fetchColumn();
     $monthAcc    = (int) $pdo->query("SELECT COUNT(*) FROM accomplishments WHERE agent_id = " . (int)$agentId . " AND created_at >= DATE_FORMAT(CURDATE(),'%Y-%m-01')")->fetchColumn();
@@ -30,6 +31,13 @@ if ($agentId) {
         $d = date('Y-m', strtotime("-$i months"));
         $monthLabels[] = date('M', strtotime($d . '-01'));
         $monthCounts[] = $monthly[$d] ?? 0;
+    }
+
+    $bStmt = $pdo->prepare("SELECT b.baranggay_name, COUNT(a.accomplishment_id) AS c FROM accomplishments a JOIN assignments s ON a.assignment_id = s.assignment_id JOIN baranggay b ON s.baranggay_id = b.baranggay_id WHERE a.agent_id = :aid GROUP BY b.baranggay_id, b.baranggay_name ORDER BY c DESC");
+    $bStmt->execute([':aid' => $agentId]);
+    foreach ($bStmt->fetchAll() as $r) {
+        $barangayLabels[] = htmlspecialchars($r['baranggay_name']);
+        $barangayCounts[] = (int) $r['c'];
     }
 }
 ?>
@@ -117,8 +125,12 @@ if ($agentId) {
 
         <div class="charts-grid">
             <div class="chart-card">
-                <div class="chart-title">Accomplishments · last 6 months</div>
+                <div class="chart-title">Accomplishments · this month</div>
                 <canvas id="accChart" width="400" height="200"></canvas>
+            </div>
+            <div class="chart-card">
+                <div class="chart-title">Accomplishments by Baranggay</div>
+                <canvas id="baranggayChart" width="400" height="200"></canvas>
             </div>
         </div>
 
@@ -162,6 +174,20 @@ if ($agentId) {
             options: { responsive: true, maintainAspectRatio: true,
                 plugins: { legend: { display: false } },
                 scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } }
+        });
+    </script>
+    <script>
+        const bCtx = document.getElementById('baranggayChart').getContext('2d');
+        new Chart(bCtx, {
+            type: 'doughnut',
+            data: {
+                labels: <?= json_encode($barangayLabels) ?>,
+                datasets: [{ label: 'Accomplishments', data: <?= json_encode($barangayCounts) ?>,
+                    backgroundColor: ['#1976d2','#4caf50','#ff9800','#f44336','#9c27b0','#795548'],
+                    borderWidth: 2, borderColor: '#ffffff', hoverOffset: 4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, cutout: '65%',
+                plugins: { legend: { position: 'bottom', labels: { padding: 16, font: { size: 12 } } } } }
         });
     </script>
     <?php endif; ?>
