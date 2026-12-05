@@ -2,60 +2,29 @@
 require_once __DIR__ . '/../../config/config.php';
 requireLogin();
 
-// Resolve this user's agent_id
-$stmt = $pdo->prepare("SELECT agent_id FROM agents WHERE user_id = :uid LIMIT 1");
+// Resolve this user's agent
+$stmt = $pdo->prepare("SELECT agent_id, agent_first_name, agent_last_name FROM agents WHERE user_id = :uid LIMIT 1");
 $stmt->execute([':uid' => $_SESSION['user_id']]);
-$agentId = $stmt->fetchColumn() ?: null;
-
-// Fetch agent display name
-$agentName = '';
-$initials = '';
-if ($agentId) {
-    $nStmt = $pdo->prepare("SELECT agent_first_name, agent_last_name FROM agents WHERE agent_id = ?");
-    $nStmt->execute([$agentId]);
-    $nRow = $nStmt->fetch();
-    if ($nRow) {
-        $first = $nRow['agent_first_name'];
-        $last  = $nRow['agent_last_name'];
-        $agentName = trim($first . ' ' . $last);
-        $initials = strtoupper(substr($first, 0, 1) . substr($last, 0, 1));
-    }
-}
+$agent = $stmt->fetch();
+$agentId   = $agent['agent_id'] ?? null;
+$agentName = $agent ? trim($agent['agent_first_name'] . ' ' . $agent['agent_last_name']) : '';
+$initials  = $agent ? strtoupper(substr($agent['agent_first_name'], 0, 1) . substr($agent['agent_last_name'], 0, 1)) : 'AG';
 
 // KPIs
 $totalAcc = 0; $monthAcc = 0; $assignedAcc = 0;
+$recent = []; $monthLabels = []; $monthCounts = [];
 if ($agentId) {
     $totalAcc    = (int) $pdo->query("SELECT COUNT(*) FROM accomplishments WHERE agent_id = " . (int)$agentId)->fetchColumn();
     $monthAcc    = (int) $pdo->query("SELECT COUNT(*) FROM accomplishments WHERE agent_id = " . (int)$agentId . " AND created_at >= DATE_FORMAT(CURDATE(),'%Y-%m-01')")->fetchColumn();
     $assignedAcc = (int) $pdo->query("SELECT COUNT(*) FROM accomplishments WHERE agent_id = " . (int)$agentId . " AND assignment_id IS NOT NULL")->fetchColumn();
-}
 
-// Recent accomplishments
-$recent = [];
-if ($agentId) {
-    $recentStmt = $pdo->prepare("
-        SELECT a.accomplishment_description, a.created_at, a.assignment_id,
-               ag.shift_name
-        FROM accomplishments a
-        LEFT JOIN assignments ag ON ag.assignment_id = a.assignment_id
-        WHERE a.agent_id = :aid
-        ORDER BY a.accomplishment_id DESC
-        LIMIT 8
-    ");
-    $recentStmt->execute([':aid' => $agentId]);
-    $recent = $recentStmt->fetchAll();
-}
+    $rStmt = $pdo->prepare("SELECT accomplishment_description, created_at, assignment_id FROM accomplishments WHERE agent_id = :aid ORDER BY accomplishment_id DESC LIMIT 8");
+    $rStmt->execute([':aid' => $agentId]);
+    $recent = $rStmt->fetchAll();
 
-// Monthly counts (last 6 months)
-$monthLabels = []; $monthCounts = []; $monthly = [];
-if ($agentId) {
-    $mStmt = $pdo->prepare("
-        SELECT DATE_FORMAT(created_at,'%Y-%m') AS m, COUNT(*) AS c
-        FROM accomplishments
-        WHERE agent_id = :aid AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
-        GROUP BY m ORDER BY m ASC
-    ");
+    $mStmt = $pdo->prepare("SELECT DATE_FORMAT(created_at,'%Y-%m') AS m, COUNT(*) AS c FROM accomplishments WHERE agent_id = :aid AND created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH) GROUP BY m ORDER BY m ASC");
     $mStmt->execute([':aid' => $agentId]);
+    $monthly = [];
     foreach ($mStmt->fetchAll() as $r) { $monthly[$r['m']] = (int)$r['c']; }
     for ($i = 5; $i >= 0; $i--) {
         $d = date('Y-m', strtotime("-$i months"));
@@ -76,8 +45,14 @@ if ($agentId) {
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { background: #f5f5f5; font-family: Roboto, system-ui, -apple-system, sans-serif; color: #212121; padding: 2rem 1.5rem; display: flex; flex-direction: column; align-items: center; }
         .dashboard { max-width: 1300px; width: 100%; }
-        .stat-card, .chart-card, .recent-borrows { background: #ffffff; border-radius: 2px; box-shadow: 0 2px 2px 0 rgba(0,0,0,0.14), 0 3px 1px -2px rgba(0,0,0,0.12), 0 1px 5px 0 rgba(0,0,0,0.2); transition: box-shadow 0.3s; }
-        .stat-card:hover, .chart-card:hover, .recent-borrows:hover { box-shadow: 0 4px 5px 0 rgba(0,0,0,0.14), 0 1px 10px 0 rgba(0,0,0,0.12), 0 2px 4px -1px rgba(0,0,0,0.3); }
+        .topbar { width: 100%; max-width: 1300px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .profile { display: flex; align-items: center; gap: 0.75rem; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: #1976d2; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 0.9rem; }
+        .profile-name { font-weight: 500; color: #212121; font-size: 0.95rem; }
+        .profile-status { font-size: 0.75rem; color: #9e9e9e; }
+        .topbar a { color: #1976d2; text-decoration: none; font-weight: 500; }
+        .stat-card, .chart-card, .recent-list { background: #fff; border-radius: 2px; box-shadow: 0 2px 2px 0 rgba(0,0,0,0.14), 0 3px 1px -2px rgba(0,0,0,0.12), 0 1px 5px 0 rgba(0,0,0,0.2); transition: box-shadow 0.3s; }
+        .stat-card:hover, .chart-card:hover, .recent-list:hover { box-shadow: 0 4px 5px 0 rgba(0,0,0,0.14), 0 1px 10px 0 rgba(0,0,0,0.12), 0 2px 4px -1px rgba(0,0,0,0.3); }
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
         .stat-card { padding: 1.5rem; display: flex; flex-direction: column; border-top: 3px solid #1976d2; }
         .stat-card:nth-child(2) { border-top-color: #4caf50; }
@@ -89,32 +64,27 @@ if ($agentId) {
         .stat-sub { font-size: 0.85rem; color: #9e9e9e; margin-top: 0.3rem; }
         .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-bottom: 2rem; }
         .chart-card { padding: 1.5rem; }
-        .chart-title { font-size: 1.1rem; font-weight: 500; color: #212121; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e0e0e0; padding-bottom: 0.8rem; }
+        .chart-title { font-size: 1.1rem; font-weight: 500; color: #212121; margin-bottom: 1.5rem; border-bottom: 1px solid #e0e0e0; padding-bottom: 0.8rem; }
         canvas { display: block; width: 100% !important; height: auto !important; max-height: 200px; }
-        .recent-borrows { padding: 1.5rem; }
+        .recent-list { padding: 1.5rem; }
         .recent-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid #e0e0e0; padding-bottom: 0.8rem; }
         .recent-header h3 { font-weight: 500; font-size: 1.1rem; color: #212121; display: flex; align-items: center; gap: 0.4rem; }
         .recent-header h3 .material-icons { color: #1976d2; }
-        .borrow-row { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 0; border-bottom: 1px solid #eeeeee; font-size: 0.95rem; }
-        .borrow-row:last-child { border-bottom: none; }
-        .borrow-student { font-weight: 500; color: #424242; width: 50%; display: flex; align-items: center; gap: 0.5rem; }
-        .borrow-book { color: #616161; width: 30%; display: flex; align-items: center; gap: 0.4rem; }
-        .borrow-status { font-size: 0.75rem; padding: 0.3rem 0.8rem; border-radius: 16px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
-        .borrow-status.returned { background: #e8f5e9; color: #2e7d32; }
-        .borrow-status.borrowed { background: #fff3e0; color: #ef6c00; }
-        .topbar { width: 100%; max-width: 1300px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-        .topbar a { color: #1976d2; text-decoration: none; font-weight: 500; }
-        .profile { display: flex; align-items: center; gap: 0.75rem; }
-        .avatar { width: 40px; height: 40px; border-radius: 50%; background: #1976d2; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 0.9rem; }
-        .profile-name { font-weight: 500; color: #212121; font-size: 0.95rem; }
-        .profile-status { font-size: 0.75rem; color: #9e9e9e; }
-        @media (max-width: 760px) { .profile-name { font-size: 0.85rem; } }
+        .row-item { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 0; border-bottom: 1px solid #eeeeee; font-size: 0.95rem; }
+        .row-item:last-child { border-bottom: none; }
+        .row-desc { font-weight: 500; color: #424242; display: flex; align-items: center; gap: 0.5rem; flex: 1; }
+        .row-date { color: #616161; display: flex; align-items: center; gap: 0.4rem; }
+        .chip { font-size: 0.75rem; padding: 0.3rem 0.8rem; border-radius: 16px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+        .chip.linked { background: #e8f5e9; color: #2e7d32; }
+        .chip.general { background: #fff3e0; color: #ef6c00; }
+        .row-desc .material-icons, .row-date .material-icons { font-size: 1.1rem; color: #9e9e9e; }
+        @media (max-width: 760px) { .charts-grid { grid-template-columns: 1fr; } .stats-grid { grid-template-columns: 1fr 1fr; } .row-item { flex-wrap: wrap; gap: 0.5rem; } }
     </style>
 </head>
 <body>
     <div class="topbar">
         <div class="profile">
-            <div class="avatar"><?= htmlspecialchars($initials ?: 'AG') ?></div>
+            <div class="avatar"><?= htmlspecialchars($initials) ?></div>
             <div class="profile-text">
                 <div class="profile-name"><?= htmlspecialchars($agentName ?: 'Agent') ?></div>
                 <div class="profile-status">Logged in</div>
@@ -125,7 +95,7 @@ if ($agentId) {
 
     <div class="dashboard">
         <?php if (!$agentId): ?>
-            <div class="recent-borrows"><p style="color:#9e9e9e;">No agent profile linked to your account.</p></div>
+            <div class="recent-list"><p style="color:#9e9e9e;">No agent profile linked to your account.</p></div>
         <?php else: ?>
         <div class="stats-grid">
             <div class="stat-card">
@@ -145,29 +115,31 @@ if ($agentId) {
             </div>
         </div>
 
-        <div class="chart-card" style="margin-bottom:2rem;">
-            <div class="chart-title">Accomplishments · last 6 months</div>
-            <canvas id="accChart" width="400" height="200"></canvas>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-title">Accomplishments · last 6 months</div>
+                <canvas id="accChart" width="400" height="200"></canvas>
+            </div>
         </div>
 
-        <div class="recent-borrows">
+        <div class="recent-list">
             <div class="recent-header">
                 <h3><span class="material-icons">receipt_long</span> Recent accomplishments</h3>
             </div>
             <?php if (empty($recent)): ?>
-                <div class="borrow-row" style="color:#9e9e9e; justify-content:center;">No accomplishments yet.</div>
+                <div class="row-item" style="color:#9e9e9e; justify-content:center;">No accomplishments yet.</div>
             <?php else: ?>
                 <?php foreach ($recent as $r): ?>
-                    <div class="borrow-row">
-                        <div class="borrow-student">
+                    <div class="row-item">
+                        <div class="row-desc">
                             <span class="material-icons">emoji_events</span>
                             <?= htmlspecialchars($r['accomplishment_description']) ?>
                         </div>
-                        <div class="borrow-book">
+                        <div class="row-date">
                             <span class="material-icons">calendar_today</span>
                             <?= htmlspecialchars(date('M d, Y', strtotime($r['created_at']))) ?>
                         </div>
-                        <div class="borrow-status <?= $r['assignment_id'] ? 'returned' : 'borrowed' ?>">
+                        <div class="chip <?= $r['assignment_id'] ? 'linked' : 'general' ?>">
                             <?= $r['assignment_id'] ? 'Linked' : 'General' ?>
                         </div>
                     </div>
