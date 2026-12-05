@@ -53,6 +53,20 @@ CREATE TABLE IF NOT EXISTS baranggay(
 DEFAULT CHARSET=utf8mb4
 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE IF NOT EXISTS accomplishments (
+    accomplishment_id INT AUTO_INCREMENT PRIMARY KEY,
+    agent_id INT NOT NULL,
+    assignment_id INT NULL,
+    accomplishment_description VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_accomplishments_agent
+        FOREIGN KEY (agent_id) REFERENCES agents(agent_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_accomplishments_assignment
+        FOREIGN KEY (assignment_id) REFERENCES assignments(assignment_id)
+        ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS assignments(
 
@@ -126,8 +140,6 @@ VALUES
     ('Sankanan',    'South District',  'Commercial area',   'Cap. Salvo',    '09181234562'),
     ('ticala',    'East District',   'Industrial area',   'Cap. barzaga',   '09181234563'),
     ('lindaban',      'West District',   'Agricultural area', 'Cap.  Tolentino', '09181234564');
-
-
 
 -- Assignments
 INSERT INTO assignments
