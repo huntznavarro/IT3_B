@@ -58,7 +58,8 @@ if ($section === 'agents' && $action === 'create') {
         if ($firstName !== '' && $lastName !== '' && $position !== '' && $contactNumber !== '' && $email !== '' && $address !== '') {
 
             $stmt = $pdo->prepare("
-                INSERT INTO agent (
+                INSERT INTO agents (
+                    agent_code,
                     agent_first_name,
                     agent_last_name,
                     agent_position,
@@ -66,10 +67,11 @@ if ($section === 'agents' && $action === 'create') {
                     agent_email,
                     agent_address
                 )
-                VALUES (?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
             ");
 
             $stmt->execute([
+                'AGT-' . strtoupper(substr(uniqid(), -6)),
                 $firstName,
                 $lastName,
                 $position,
@@ -624,6 +626,7 @@ if ($section === 'assignments' && $action === 'cancel') {
                         <th>Email</th>
                         <th>Address</th>
                         <th>Status</th>
+                        <th>Created At</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -653,6 +656,9 @@ if ($section === 'assignments' && $action === 'cancel') {
                             </td>
                             <td>
                                 <?= htmlspecialchars($agent['agent_status']) ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($agent['agent_created_at']) ?>
                             </td>
                             <td>
                                 <a href="index.php?section=agents&action=update&id=<?= $agent['agent_id'] ?>">
@@ -810,6 +816,7 @@ if ($section === 'assignments' && $action === 'cancel') {
                         <th>Area</th>
                         <th>Captain</th>
                         <th>Contact</th>
+                        <th>Created At</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
@@ -835,7 +842,9 @@ if ($section === 'assignments' && $action === 'cancel') {
                                 <?= htmlspecialchars($bg['baranggay_contact_number']) ?>
                             </td>
                             <td>
-                                <a href="index.php?section=baranggay&action=update&id=<?= $bg['baranggay_id'] ?>">
+                                <?= htmlspecialchars($bg['baranggay_created_at']) ?>
+                            </td>
+                            <td>
                                     Edit
                                 </a>
                                 <a href="index.php?section=baranggay&action=delete&id=<?= $bg['baranggay_id'] ?>"
@@ -903,16 +912,16 @@ if ($section === 'assignments' && $action === 'cancel') {
                 <p>
                     <label>Assignment Date</label>
                     <br>
-                    <input type="date"
+                    <input type="datetime-local"
                         name="assignment_date"
-                        value="<?= date('Y-m-d') ?>"
+                        value="<?= date('Y-m-d\TH:i') ?>"
                         required
                     />
                 </p>
                 <p>
                     <label>Assignment End Date</label>
                     <br>
-                    <input type="date"
+                    <input type="datetime-local"
                         name="assignment_end_date"
                     />
                 </p>
