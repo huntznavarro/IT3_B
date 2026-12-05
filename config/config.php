@@ -5,7 +5,9 @@ require_once(__DIR__ . '/../functions/activity.php');
 require_once(__DIR__ . '/../functions/auth.php');
 require_once(__DIR__ . '/../functions/redirect.php');
 require_once(__DIR__ . '/../functions/session.php');
-define('BASE_URL', 'http://localhost/it3bbb'); 
+require_once(__DIR__ . '/../functions/csrf.php');
+require_once(__DIR__ . '/../functions/csv.php');
+define('BASE_URL', 'http://localhost/IT3_B'); 
 
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'tigpaniid_db');
