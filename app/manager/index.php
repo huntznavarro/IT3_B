@@ -407,8 +407,8 @@ if ($section === 'assignments' && $action === 'update') {
     }
 }
 
-// Cancel Assignment
-if ($section === 'assignments' && $action === 'cancel') {
+// Done Assignment
+if ($section === 'assignments' && $action === 'done') {
 
     $id = (int) ($_GET['id'] ?? 0);
 
@@ -425,9 +425,8 @@ if ($section === 'assignments' && $action === 'cancel') {
         $pdo->prepare("
             UPDATE assignments
             SET
-                assignment_status = 'cancelled',
-                assignment_end_date = CURRENT_TIMESTAMP,
-                assignment_cancel_reason = 'cancelled by manager'
+                assignment_status = 'completed',
+                assignment_end_date = CURRENT_TIMESTAMP
             WHERE assignment_id = ?
         ")->execute([$id]);
 
@@ -436,6 +435,16 @@ if ($section === 'assignments' && $action === 'cancel') {
             SET agent_status = 'available'
             WHERE agent_id = ?
         ")->execute([$row['agent_id']]);
+
+        // Reflect to agent's accomplishments
+        $pdo->prepare("
+            INSERT INTO accomplishments (agent_id, assignment_id, accomplishment_description)
+            VALUES (?, ?, ?)
+        ")->execute([
+            $row['agent_id'],
+            $id,
+            'Completed assignment #' . $id
+        ]);
     }
 
     header("Location: index.php?section=assignments");
@@ -1041,9 +1050,9 @@ if ($section === 'assignments' && $action === 'cancel') {
                                 </a>
                                 |
                                 <?php if ($as['assignment_status'] === 'active'): ?>
-                                    <a href="index.php?section=assignments&action=cancel&id=<?= $as['assignment_id'] ?>"
-                                        onclick="return confirm('Cancel?');">
-                                        Cancel
+                                    <a href="index.php?section=assignments&action=done&id=<?= $as['assignment_id'] ?>"
+                                        onclick="return confirm('Mark as done?');">
+                                        Done
                                     </a>
                                 <?php endif; ?>
                             </td>
