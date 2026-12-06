@@ -523,7 +523,7 @@ if ($section === 'assignments' && $action === 'done') {
 </style>
 </head>
 <body>
-    <h1>Simple Designation System</h1>
+    <h1>Agent Designation System</h1>
     <a href="../auth/signout.php">Sign Out</a>
     <nav>
         <a href="index.php?section=agents">Agents</a>
@@ -915,6 +915,7 @@ if ($section === 'assignments' && $action === 'done') {
                                 <?= htmlspecialchars($bg['baranggay_created_at']) ?>
                             </td>
                             <td>
+                                <a href="index.php?section=baranggay&action=update&id=<?= $bg['baranggay_id'] ?>">
                                     Edit
                                 </a>
                                 <a href="index.php?section=baranggay&action=delete&id=<?= $bg['baranggay_id'] ?>"
