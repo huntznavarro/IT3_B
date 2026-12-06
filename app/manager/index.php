@@ -459,10 +459,71 @@ if ($section === 'assignments' && $action === 'done') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Desiganation System</title>
+    <title>Agent Designation System</title>
+    <style>
+    body {
+        background: #f5f5f5;
+        font-family: Roboto, system-ui, -apple-system, sans-serif;
+        color: #212121;
+        margin: 0;
+        padding: 0 1rem 1rem;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    h1,
+    h2 {
+        color: #1976d2;
+    }
+
+    nav a {
+        color: #1976d2;
+        margin-right: 1rem;
+        text-decoration: none;
+    }
+
+    nav a:hover {
+        text-decoration: underline;
+    }
+
+    table {
+        background: #fff;
+        border-collapse: collapse;
+        width: 100%;
+    }
+
+    th,
+    td {
+        border: 1px solid #e0e0e0;
+        padding: 8px;
+    }
+
+    th {
+        background: #1976d2;
+        color: #fff;
+    }
+
+    input,
+    select,
+    button {
+        padding: 6px;
+        margin: 4px 0;
+    }
+
+    button {
+        background: #1976d2;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+    }
+
+    a {
+        color: #1976d2;
+    }
+</style>
 </head>
 <body>
-    <h1>Simple Designation System</h1>
+    <h1>Agent Designation System</h1>
     <a href="../auth/signout.php">Sign Out</a>
     <nav>
         <a href="index.php?section=agents">Agents</a>
@@ -854,6 +915,7 @@ if ($section === 'assignments' && $action === 'done') {
                                 <?= htmlspecialchars($bg['baranggay_created_at']) ?>
                             </td>
                             <td>
+                                <a href="index.php?section=baranggay&action=update&id=<?= $bg['baranggay_id'] ?>">
                                     Edit
                                 </a>
                                 <a href="index.php?section=baranggay&action=delete&id=<?= $bg['baranggay_id'] ?>"
