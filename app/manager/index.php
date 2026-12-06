@@ -459,7 +459,7 @@ if ($section === 'assignments' && $action === 'done') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Designation System</title>
+    <title>Agent Designation System</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 </head>
@@ -467,7 +467,7 @@ if ($section === 'assignments' && $action === 'done') {
     <div class="container-fluid">
         <header class="bg-primary text-white py-3 mb-4">
             <div class="container d-flex justify-content-between align-items-center">
-                <h1 class="h4 mb-0">Designation System</h1>
+                <h1 class="h4 mb-0">Agent Designation System</h1>
                 <a href="../auth/signout.php" class="btn btn-light btn-sm">Sign Out</a>
             </div>
         </header>
